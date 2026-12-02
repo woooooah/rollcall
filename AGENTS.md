@@ -9,20 +9,20 @@ Stack: React 19 + Vite + TailwindCSS (frontend), Django 5 + DRF on Python 3.12 (
 
 Run everything from the repository root unless a `cd` is shown.
 
-| Task                       | Command                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| Run the whole app          | `docker compose up --build` (ports 5173, 8000, 5433; demo password `demo12345`)             |
-| Start only the database    | `docker compose up -d db`                                                                   |
-| Frontend install           | `cd frontend && npm ci`                                                                     |
-| Frontend dev server        | `cd frontend && npm run dev`                                                                |
-| Frontend lint              | `cd frontend && npm run lint`                                                               |
-| Frontend tests             | `cd frontend && npm test`                                                                   |
-| Frontend build             | `cd frontend && npm run build`                                                              |
-| Backend install            | `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`      |
-| Backend lint               | `cd backend && .venv/bin/ruff check .`                                                      |
+| Task                       | Command                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Run the whole app          | `docker compose up --build` (ports 5173, 8000, 5433; demo password `demo12345`)                                     |
+| Start only the database    | `docker compose up -d db`                                                                                           |
+| Frontend install           | `cd frontend && npm ci`                                                                                             |
+| Frontend dev server        | `cd frontend && npm run dev`                                                                                        |
+| Frontend lint              | `cd frontend && npm run lint`                                                                                       |
+| Frontend tests             | `cd frontend && npm test`                                                                                           |
+| Frontend build             | `cd frontend && npm run build`                                                                                      |
+| Backend install            | `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`                              |
+| Backend lint               | `cd backend && .venv/bin/ruff check .`                                                                              |
 | Backend tests (needs `db`) | `cd backend && DB_NAME=rollcall DB_USER=rollcall DB_PASSWORD=rollcall DB_PORT=5433 .venv/bin/python manage.py test` |
-| New migration              | `cd backend && <db env as above> .venv/bin/python manage.py makemigrations <app>` (ask first, see below) |
-| Demo data                  | `docker compose exec backend python manage.py seed_demo`                                    |
+| New migration              | `cd backend && <db env as above> .venv/bin/python manage.py makemigrations <app>` (ask first, see below)            |
+| Demo data                  | `docker compose exec backend python manage.py seed_demo`                                                            |
 
 CI (`.github/workflows/ci-cd.yml`) runs the same `lint`, `build` and `test` jobs on every PR to `main`.
 
@@ -50,24 +50,26 @@ docs/                project documentation in Slovene (see below)
 
 ## Documentation: when to read what
 
-| Read this                                   | When                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------- |
-| `docs/05-uporabniske-zgodbe.md`             | before implementing or changing any feature (user stories US-xx, acceptance criteria) |
-| `docs/03-podatkovni-model.md`               | before touching models or writing a migration                    |
-| `docs/04-arhitektura-in-tehnoloski-sklad.md`, `docs/adr/` | before changing architecture, auth, dependencies or infrastructure |
-| `docs/06-wireframes.md`, `docs/wireframes/` | before building or changing a page                               |
-| `docs/07-pregled-projekta.md`               | to see what is implemented and what is still missing             |
-| `docs/specs/NNN-<name>/`                    | the spec, plan and tasks of the feature you are working on       |
+| Read this                                                 | When                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `docs/05-uporabniske-zgodbe.md`                           | before implementing or changing any feature (user stories US-xx, acceptance criteria) |
+| `docs/03-podatkovni-model.md`                             | before touching models or writing a migration                                         |
+| `docs/04-arhitektura-in-tehnoloski-sklad.md`, `docs/adr/` | before changing architecture, auth, dependencies or infrastructure                    |
+| `docs/06-wireframes.md`, `docs/wireframes/`               | before building or changing a page                                                    |
+| `docs/07-pregled-projekta.md`                             | to see what is implemented and what is still missing                                  |
+| `docs/specs/NNN-<name>/`                                  | the spec, plan and tasks of the feature you are working on                            |
 
 Note: `docs/04` still mentions JWT; the code and ADR-0004 use session auth with an HttpOnly cookie. Trust the ADR.
 
 ## Coding conventions
 
 General
+
 - Code, identifiers, UI strings, API messages and commit messages are in **English**. Documentation in `docs/` is in **Slovene**.
 - Keep changes small and focused on the task. Do not reformat unrelated code.
 
 Backend (Python)
+
 - Ruff with line length 120 and rules E, W, F, I (`backend/pyproject.toml`). Imports are sorted by Ruff.
 - Business rules live in `services.py`, not in views or serializers. Views only check permissions, parse input and call services.
 - Permissions: use the role classes in `accounts/permissions.py` (`IsCoordinator`, `IsAdminOrCoordinator`, `IsLecturer`, ...)
@@ -78,6 +80,7 @@ Backend (Python)
 - Querysets: use `select_related`/`prefetch_related`; coordinators see only their own programs.
 
 Frontend (JavaScript/JSX)
+
 - ESLint config in `frontend/eslint.config.js` (recommended + react-hooks + react-refresh). No TypeScript.
 - Function components and hooks only. Components and pages in PascalCase `.jsx` files; helpers in camelCase `.js` files.
 - Always call the backend through `api()` from `src/api/client.js` and show errors with `errorMessage(err)`.
@@ -85,6 +88,7 @@ Frontend (JavaScript/JSX)
 - New routes go in `App.jsx`, wrapped with `only([...roles], <Page />)`.
 
 Tests
+
 - Backend: Django `TestCase` in `<app>/tests.py`, use `rest_framework.test.APIClient` for API tests, test names `test_<behaviour>`.
 - Frontend: Vitest, `<file>.test.js` next to the tested file, `describe`/`it` with plain-English sentences.
 - Every new endpoint or business rule needs at least one test for the happy path and one for a forbidden/invalid case.
@@ -107,6 +111,7 @@ A PostToolUse hook (`.claude/hooks/lint-changed-file.sh`) runs ESLint / Ruff on 
 - `.env` files, secrets, `.mcp.json`, `.claude/settings.json`, `.claude/hooks/`
 - dependency files: `package.json`, `package-lock.json`, `requirements*.txt`
 - accepted ADRs in `docs/adr/` (write a new ADR that supersedes the old one instead)
+- `docs/05-uporabniske-zgodbe.md` and `docs/wireframes/` (requirements, not progress tracking)
 
 ## Safety rules (enforced in `.claude/settings.json` and `.claude/hooks/guard-bash.sh`)
 
@@ -118,12 +123,12 @@ A PostToolUse hook (`.claude/hooks/lint-changed-file.sh`) runs ESLint / Ruff on 
 
 ## Skills (`.claude/skills/`)
 
-| Skill              | Use when                                                         |
-| ------------------ | ---------------------------------------------------------------- |
+| Skill              | Use when                                                                  |
+| ------------------ | ------------------------------------------------------------------------- |
 | `feature-spec`     | starting a new feature: write spec.md, plan.md, tasks.md in `docs/specs/` |
-| `add-api-endpoint` | adding or changing a backend REST endpoint                       |
-| `write-tests`      | writing backend or frontend tests                                |
-| `write-adr`        | recording an architecture decision                               |
+| `add-api-endpoint` | adding or changing a backend REST endpoint                                |
+| `write-tests`      | writing backend or frontend tests                                         |
+| `write-adr`        | recording an architecture decision                                        |
 
 ## MCP servers (`.mcp.json`)
 

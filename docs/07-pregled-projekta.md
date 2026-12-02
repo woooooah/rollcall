@@ -12,7 +12,11 @@ Projekt je spletna aplikacija RollCall (React + Vite, Django REST Framework, Pos
 - **F7 – Potrditev ali zavrnitev:** koordinator vidi cakajoce prijave za svoje programe in jih potrdi ali zavrne z razlogom.
 - **F8 – Zamenjava predavatelja:** koordinator zamenja predavatelja, dokler je dodelitev v stanju ASSIGNED, in pri tem vpise razlog.
 
-Niso implementirane funkcionalnosti, ki niso del MVP: F2 (upravljanje uporabnikov v aplikaciji, zdaj samo prek Django admina), F9 (zaklep meseca), F10 (statistika), F11 (izvoz .ics), F12 (prazniki) in F13 (profil).
+Po MVP je bila implementirana se:
+
+- **F11 – Izvoz lekcije v .ics (US-15):** predavatelj v podrobnostih lastne lekcije v koledarju z gumbom "Export to .ics" prenese datoteko z enim dogodkom (naslov, zacetek, konec, opis in ime programa; casi v UTC). Endpoint `GET /api/assignments/<id>/ics/` je dovoljen samo dodeljenemu predavatelju, v vseh stanjih dodelitve. Specifikacija, nacrt in naloge: `docs/specs/001-ics-export/`.
+
+Niso implementirane funkcionalnosti, ki niso del MVP: F2 (upravljanje uporabnikov v aplikaciji, zdaj samo prek Django admina), F9 (zaklep meseca), F10 (statistika), F12 (prazniki) in F13 (profil).
 
 ## Ali funkcionalnosti zadoscajo uporabniskim zgodbam
 
@@ -25,6 +29,7 @@ Pregledali smo 5 uporabniskih zgodb iz dokumenta `05-uporabniske-zgodbe.md`.
 | US-07 – Dodelitev predavateljev | Vecinoma | Iskanje aktivnih predavateljev, izbira vec predavateljev, zavrnitev ob prekrivanju (z naslovom lekcije) in prepoved dvojne dodelitve delujejo. Lekciji, ki se stikata ob 10.00, se ne stejeta za prekrivanje. Manjka pravilo o zaklenjenem mesecu. |
 | US-09 – Prijava prisotnosti | Vecinoma | Prijava je mogoca samo za danasnje ali pretekle lekcije in samo za dodeljenega predavatelja. Stanje REPORTED se ne da vec spremeniti, zavrnjeno prijavo pa lahko predavatelj popravi. Manjka pravilo o zaklenjenem mesecu. |
 | US-10 – Potrditev prijave | Vecinoma | Koordinator vidi samo prijave svojih programov, potrditev nastavi stanje CONFIRMED in shrani, kdo in kdaj je potrdil. Potrjene prijave se ne da spremeniti. Manjka pravilo o zaklenjenem mesecu. |
+| US-15 – Izvoz lekcije v .ics | Vecinoma | Gumb v podrobnostih lekcije, vsebina dogodka, casi ob prehodu na poletni/zimski cas, dovoljenja in ime datoteke so pokriti z avtomatskimi testi. Gumb in prenos sta preverjena v brskalniku (Playwright). Rocni uvoz v Google Koledar in Outlook ni bil preizkusen (opusceno). |
 
 **Zakljucek:** MVP funkcionalnosti v glavnem zadoscajo uporabniskim zgodbam. Vecina manjkajocih meril je povezana z zaklepom meseca (F9), ki ni del MVP. Edina vecja razlika pri MVP zgodbah je zacetna stran administratorja.
 

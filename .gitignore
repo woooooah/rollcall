@@ -17,3 +17,6 @@ dist/
 staticfiles/
 coverage/
 .coverage
+
+# Playwright MCP output (snapshots, screenshots, downloads)
+.playwright-mcp/

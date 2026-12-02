@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -13,7 +14,7 @@ from accounts.models import Role, User
 from accounts.permissions import IsLecturer
 from accounts.serializers import UserSerializer
 
-from . import services
+from . import ics, services
 from .models import Lesson, LessonAssignment, Program
 from .permissions import CanAccessScheduleObject, IsAdminOrCoordinator, IsCoordinator
 from .serializers import AssignmentSerializer, LessonSerializer, ProgramSerializer
@@ -93,7 +94,7 @@ class AssignmentViewSet(
     serializer_class = AssignmentSerializer
 
     def get_permissions(self):
-        if self.action == "report":
+        if self.action in ("report", "ics"):
             return [IsLecturer(), CanAccessScheduleObject()]
         if self.action in ("confirm", "reject", "replace"):
             return [IsCoordinator(), CanAccessScheduleObject()]
@@ -132,6 +133,15 @@ class AssignmentViewSet(
         assignment = self.get_object()
         services.report_attendance(assignment, request.data.get("attendance"))
         return Response(self.get_serializer(assignment).data)
+
+    @action(detail=True, methods=["get"])
+    def ics(self, request, pk=None):
+        assignment = self.get_object()
+        lesson = assignment.lesson
+        content = ics.lesson_to_ics(lesson, f"lesson-{lesson.id}@rollcall", timezone.now())
+        response = HttpResponse(content, content_type="text/calendar; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{ics.ics_filename(lesson)}"'
+        return response
 
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):

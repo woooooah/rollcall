@@ -40,6 +40,31 @@ export async function api(path, {method = "GET", body} = {}){
     return data;
 }
 
+export function filenameFromDisposition(header, fallback) {
+    const match = /filename="?([^";]+)"?/i.exec(header ?? "");
+    return match ? match[1].trim() : fallback;
+}
+
+export async function download(path, fallbackName) {
+    const response = await fetch(`/api${path}`, {
+        credentials: "same-origin",
+        headers: { Accept: "text/calendar, application/json" },
+    });
+    if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new ApiError(response.status, data);
+    }
+
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filenameFromDisposition(response.headers.get("Content-Disposition"), fallbackName);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 export function errorMessage(error) {
     const data = error?.data;
     if (typeof data?.detail === "string") return data.detail;

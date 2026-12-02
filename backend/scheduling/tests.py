@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from django.test import TestCase
 from django.utils import timezone
@@ -7,7 +8,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Role, User
 
-from . import services
+from . import ics, services
 from .models import Lesson, LessonAssignment, Program
 
 
@@ -82,3 +83,128 @@ class ProgramApiTests(SchedulingTestCase):
         client.force_authenticate(self.coordinator)
         response = client.get("/api/programs/")
         self.assertEqual([p["title"] for p in response.data], ["Program A"])
+
+
+LJUBLJANA = ZoneInfo("Europe/Ljubljana")
+
+
+class IcsFormatTests(SchedulingTestCase):
+    def setUp(self):
+        super().setUp()
+        self.now = datetime(2026, 12, 2, 12, 0, tzinfo=LJUBLJANA)
+
+    def export(self, lesson):
+        return ics.lesson_to_ics(lesson, f"lesson-{lesson.id}@rollcall", self.now)
+
+    def unfold(self, text):
+        return text.replace("\r\n ", "")
+
+    def test_event_contains_title_times_description_and_program(self):
+        lesson = self.lesson("Uvod v Python", datetime(2026, 11, 10, 9, 0, tzinfo=LJUBLJANA), minutes=90)
+        lesson.description = "Spremenljivke in zanke"
+        text = self.export(lesson)
+
+        self.assertTrue(text.startswith("BEGIN:VCALENDAR\r\n"))
+        self.assertTrue(text.endswith("END:VCALENDAR\r\n"))
+        self.assertNotIn("\n", text.replace("\r\n", ""))
+        self.assertEqual(text.count("BEGIN:VEVENT"), 1)
+        lines = text.split("\r\n")
+        self.assertIn("SUMMARY:Uvod v Python", lines)
+        self.assertIn("DTSTART:20261110T080000Z", lines)
+        self.assertIn("DTEND:20261110T093000Z", lines)
+        self.assertIn("DESCRIPTION:Spremenljivke in zanke\\nProgram: Program A", lines)
+        self.assertIn(f"UID:lesson-{lesson.id}@rollcall", lines)
+        self.assertIn("DTSTAMP:20261202T110000Z", lines)
+
+    def test_description_without_lesson_description_contains_only_program(self):
+        lesson = self.lesson("Lekcija", datetime(2026, 11, 10, 9, 0, tzinfo=LJUBLJANA))
+        self.assertIn("DESCRIPTION:Program: Program A", self.export(lesson).split("\r\n"))
+
+    def test_special_characters_are_escaped_and_long_lines_folded(self):
+        lesson = self.lesson("Uvod; vaje, ponovitev\\", datetime(2026, 11, 10, 9, 0, tzinfo=LJUBLJANA))
+        lesson.description = "Prva vrstica\r\nDruga vrstica " + "čžš" * 40
+        text = self.export(lesson)
+
+        for line in text.split("\r\n"):
+            self.assertLessEqual(len(line.encode("utf-8")), 75)
+        lines = self.unfold(text).split("\r\n")
+        self.assertIn(r"SUMMARY:Uvod\; vaje\, ponovitev\\", lines)
+        self.assertIn(
+            "DESCRIPTION:Prva vrstica\\nDruga vrstica " + "čžš" * 40 + "\\nProgram: Program A", lines
+        )
+
+    def test_times_are_utc_across_dst_change(self):
+        cases = [
+            (datetime(2026, 3, 28, 10, 0), "20260328T090000Z"),  # CET, UTC+1
+            (datetime(2026, 3, 30, 10, 0), "20260330T080000Z"),  # CEST, UTC+2
+            (datetime(2026, 10, 24, 10, 0), "20261024T080000Z"),  # CEST, UTC+2
+            (datetime(2026, 10, 26, 10, 0), "20261026T090000Z"),  # CET, UTC+1
+        ]
+        for local, expected in cases:
+            with self.subTest(local=local):
+                lesson = self.lesson("Lekcija", local.replace(tzinfo=LJUBLJANA))
+                self.assertIn(f"DTSTART:{expected}", self.export(lesson).split("\r\n"))
+
+    def test_filename_is_slug_of_lesson_title(self):
+        self.assertEqual(ics.ics_filename(Lesson(id=1, title="Uvod v Python")), "uvod-v-python.ics")
+        self.assertEqual(ics.ics_filename(Lesson(id=1, title="Čarovnija in šah")), "carovnija-in-sah.ics")
+
+    def test_filename_falls_back_to_lesson_id(self):
+        self.assertEqual(ics.ics_filename(Lesson(id=7, title="!!!")), "lesson-7.ics")
+
+
+class IcsExportApiTests(SchedulingTestCase):
+    FRONTEND_ACCEPT = "text/calendar, application/json"
+
+    def setUp(self):
+        super().setUp()
+        self.client = APIClient()
+        self.own = LessonAssignment.objects.create(lesson=self.lesson("Uvod v Python", at(1, 9)), user=self.lecturer)
+        self.url = f"/api/assignments/{self.own.id}/ics/"
+
+    def test_lecturer_downloads_ics_for_own_assignment(self):
+        self.client.force_authenticate(self.lecturer)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/calendar; charset=utf-8")
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="uvod-v-python.ics"')
+        body = response.content.decode("utf-8")
+        self.assertEqual(body.count("BEGIN:VEVENT"), 1)
+        self.assertIn("SUMMARY:Uvod v Python", body)
+
+    def test_frontend_accept_header_returns_ics(self):
+        self.client.force_authenticate(self.lecturer)
+        response = self.client.get(self.url, HTTP_ACCEPT=self.FRONTEND_ACCEPT)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/calendar; charset=utf-8")
+
+    def test_unauthenticated_user_gets_401(self):
+        response = self.client.get(self.url, HTTP_ACCEPT=self.FRONTEND_ACCEPT)
+        self.assertEqual(response.status_code, 401)
+
+    def test_coordinator_cannot_export(self):
+        self.client.force_authenticate(self.coordinator)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_admin_cannot_export(self):
+        admin = User.objects.create_user(email="admin@test.si", password="x", full_name="Admin", role=Role.ADMIN)
+        self.client.force_authenticate(admin)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_other_lecturer_cannot_export(self):
+        other = User.objects.create_user(email="p2@test.si", password="x", full_name="P2", role=Role.LECTURER)
+        self.client.force_authenticate(other)
+        response = self.client.get(self.url, HTTP_ACCEPT=self.FRONTEND_ACCEPT)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response["Content-Type"], "application/json")
+
+    def test_missing_assignment_returns_404(self):
+        self.client.force_authenticate(self.lecturer)
+        self.assertEqual(self.client.get("/api/assignments/999999/ics/").status_code, 404)
+
+    def test_export_works_in_every_status(self):
+        self.client.force_authenticate(self.lecturer)
+        for status in LessonAssignment.Status:
+            with self.subTest(status=status):
+                LessonAssignment.objects.filter(pk=self.own.pk).update(status=status)
+                self.assertEqual(self.client.get(self.url).status_code, 200)
