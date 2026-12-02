@@ -30,7 +30,9 @@ Copy `templates/plan.md`. Read the code you will touch first. The plan must name
 - data model changes (and whether a migration is needed – that needs user approval, see AGENTS.md),
 - API: method, path, permissions, request/response, error codes (use the `add-api-endpoint` skill conventions),
 - business rules and where they live (`services.py`),
-- frontend: pages/components, route in `App.jsx`, wireframe reference,
+- frontend: pages/components, route in `App.jsx`, wireframe reference. Open the wireframe image in `docs/wireframes/`
+  (Read the `.png`) and describe in plan.md where new UI elements go relative to what it shows. Never change wireframes.
+  Do not guess a layout without having looked at the image,
 - testing strategy: which tests prove which acceptance criterion,
 - risks and alternatives. If a decision is architectural, propose an ADR (`write-adr` skill).
 

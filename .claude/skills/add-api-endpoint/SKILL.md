@@ -51,6 +51,10 @@ In `<app>/tests.py`, using `APIClient` and `force_authenticate` (see the `write-
 - happy path (status + key fields of the body),
 - unauthenticated -> 401 (`SessionAuthentication401`), wrong role -> 403, other user's object -> 403/404,
 - each validation/conflict rule -> 400/409.
+- endpoints that return something other than JSON (files, `text/calendar`, CSV): the default renderer is only
+  `JSONRenderer`, so DRF content negotiation may answer 406. Add a test that sends exactly the `Accept` header the
+  frontend sends (`self.client.get(url, HTTP_ACCEPT="...")`) and asserts the status and `Content-Type`.
+  Do not assume the behaviour from reading DRF code; prove it with the test.
 
 ## 7. Frontend call (if the UI uses it)
 

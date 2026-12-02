@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, errorMessage } from "../api/client.js";
+import { api, download, errorMessage } from "../api/client.js";
 import { canReport, formatDateTime, formatTime } from "../lib/calendar.js";
 import Modal from "./Modal.jsx";
 import StatusBadge from "./StatusBadge.jsx";
@@ -19,6 +19,15 @@ export default function AttendanceModal({ assignment, onClose, onSaved }) {
         body: { attendance: choice },
       });
       onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  async function handleExport() {
+    try {
+      await download(`/assignments/${assignment.id}/ics/`, `lesson-${lesson.id}.ics`);
+      setError("");
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -76,6 +85,9 @@ export default function AttendanceModal({ assignment, onClose, onSaved }) {
           </button>
           <button type="button" className="btn" onClick={onClose}>
             Cancel
+          </button>
+          <button type="button" className="btn" onClick={handleExport}>
+            Export to .ics
           </button>
         </div>
       </form>
