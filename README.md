@@ -71,3 +71,41 @@ cd backend && DB_NAME=rollcall DB_USER=rollcall DB_PASSWORD=rollcall DB_PORT=543
 ```
 
 The backend tests need the database from `docker compose` to be running.
+
+## Agentno programiranje
+
+The project is prepared for work with the coding agent **[Claude Code](https://docs.claude.com/en/docs/claude-code/overview)**.
+
+### Running the agent on the project
+
+1. Install Claude Code (`npm install -g @anthropic-ai/claude-code`) and sign in with `claude`.
+2. Install the project dependencies so the agent can run lint and tests itself:
+   ```
+   cd frontend && npm ci
+   cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+   docker compose up -d db
+   ```
+3. For the GitHub MCP server, export a personal access token (fine-grained, access only to this repository) before starting the agent. The token is never written to a file:
+   ```
+   export GITHUB_PERSONAL_ACCESS_TOKEN=<token>
+   ```
+4. Start the agent in the repository root with `claude`. On the first start, approve the project MCP servers from `.mcp.json`; `/mcp` shows their status and `/skills` lists the project skills.
+
+New features are developed with the spec-driven flow (`spec.md` → `plan.md` → `tasks.md` → implementation → pull request), guided by the `feature-spec` skill.
+
+### Files for the agent
+
+| File / folder                          | Purpose                                                                                                    |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [AGENTS.md](AGENTS.md)                 | Main agent instructions: commands, project structure, where the docs are, conventions, protected files, safety rules |
+| [CLAUDE.md](CLAUDE.md)                 | Claude Code entry point, only imports `AGENTS.md`                                                          |
+| [.claude/settings.json](.claude/settings.json) | Permissions (allowed, asked and denied commands and files) and hooks                               |
+| [.claude/hooks/lint-changed-file.sh](.claude/hooks/lint-changed-file.sh) | After every edit runs ESLint (`--fix`) or Ruff (`--fix`) on the changed file and reports the remaining problems to the agent |
+| [.claude/hooks/guard-bash.sh](.claude/hooks/guard-bash.sh) | Before every shell command blocks dangerous commands (`rm -rf`, force push, `git reset --hard`, access to `.env` and keys, ...) |
+| [.claude/skills/feature-spec/](.claude/skills/feature-spec/SKILL.md) | Spec-driven workflow with templates for `spec.md`, `plan.md`, `tasks.md`                  |
+| [.claude/skills/add-api-endpoint/](.claude/skills/add-api-endpoint/SKILL.md) | Recipe for a new DRF endpoint (service, permissions, serializer, view, URL, tests) |
+| [.claude/skills/write-tests/](.claude/skills/write-tests/SKILL.md) | Backend (Django `TestCase`) and frontend (Vitest) test conventions                        |
+| [.claude/skills/write-adr/](.claude/skills/write-adr/SKILL.md) | Writing a new ADR with the project's MADR template                                            |
+| [.mcp.json](.mcp.json)                 | MCP servers: `github` (issues, PRs, CI status; token from `GITHUB_PERSONAL_ACCESS_TOKEN`) and `playwright` (browser checks of the running app) |
+| [docs/](docs/)                         | User stories, data model, architecture, wireframes and ADRs the agent reads before working              |
+| [docs/specs/](docs/specs/)             | One folder per feature developed with the agent (`NNN-<name>/spec.md`, `plan.md`, `tasks.md`)           |

@@ -7,6 +7,13 @@ node_modules/
 dist/
 
 .env
+.env.*
+*.pem
+*.key
+
+# Claude Code: personal settings stay local
+.claude/settings.local.json
+.ruff_cache/
 staticfiles/
 coverage/
 .coverage
