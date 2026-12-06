@@ -11,6 +11,16 @@
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@playwright/mcp@0.0.84", "--browser", "chromium"]
+    },
+    "rollcall": {
+      "type": "stdio",
+      "command": "mcp-server/.venv/bin/python",
+      "args": ["mcp-server/main.py"],
+      "env": {
+        "ROLLCALL_API_URL": "${ROLLCALL_API_URL:-http://localhost:8000/api}",
+        "ROLLCALL_EMAIL": "${ROLLCALL_EMAIL}",
+        "ROLLCALL_PASSWORD": "${ROLLCALL_PASSWORD}"
+      }
     }
   }
 }

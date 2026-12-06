@@ -25,6 +25,7 @@ The application has three roles. The **administrator** manages accounts, the **c
 .
 ├── frontend/   # React client, built with Vite
 ├── backend/    # Django and DRF server
+├── mcp-server/ # MCP server that lets a coding agent use the app (see mcp-server/README.md)
 └── docs/       # project documentation and architecture decision records
 ```
 
@@ -106,6 +107,7 @@ New features are developed with the spec-driven flow (`spec.md` → `plan.md` �
 | [.claude/skills/add-api-endpoint/](.claude/skills/add-api-endpoint/SKILL.md) | Recipe for a new DRF endpoint (service, permissions, serializer, view, URL, tests) |
 | [.claude/skills/write-tests/](.claude/skills/write-tests/SKILL.md) | Backend (Django `TestCase`) and frontend (Vitest) test conventions                        |
 | [.claude/skills/write-adr/](.claude/skills/write-adr/SKILL.md) | Writing a new ADR with the project's MADR template                                            |
-| [.mcp.json](.mcp.json)                 | MCP servers: `github` (issues, PRs, CI status; token from `GITHUB_PERSONAL_ACCESS_TOKEN`) and `playwright` (browser checks of the running app) |
+| [.mcp.json](.mcp.json)                 | MCP servers: `github` (issues, PRs, CI status; token from `GITHUB_PERSONAL_ACCESS_TOKEN`) and `playwright` (browser checks of the running app) and `rollcall` (our own server, credentials from `ROLLCALL_EMAIL` / `ROLLCALL_PASSWORD`) |
+| [mcp-server/](mcp-server/README.md)    | Our MCP server: tools and resources for using RollCall through its API, setup and an example        |
 | [docs/](docs/)                         | User stories, data model, architecture, wireframes and ADRs the agent reads before working              |
 | [docs/specs/](docs/specs/)             | One folder per feature developed with the agent (`NNN-<name>/spec.md`, `plan.md`, `tasks.md`)           |
