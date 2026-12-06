@@ -23,6 +23,8 @@ Run everything from the repository root unless a `cd` is shown.
 | Backend tests (needs `db`) | `cd backend && DB_NAME=rollcall DB_USER=rollcall DB_PASSWORD=rollcall DB_PORT=5433 .venv/bin/python manage.py test` |
 | New migration              | `cd backend && <db env as above> .venv/bin/python manage.py makemigrations <app>` (ask first, see below)            |
 | Demo data                  | `docker compose exec backend python manage.py seed_demo`                                                            |
+| MCP server install         | `cd mcp-server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`                           |
+| MCP server lint / tests    | `cd mcp-server && .venv/bin/ruff check . && .venv/bin/python -m pytest`                                             |
 
 CI (`.github/workflows/ci-cd.yml`) runs the same `lint`, `build` and `test` jobs on every PR to `main`.
 
@@ -44,6 +46,7 @@ frontend/src/
   pages/             one file per route (registered in App.jsx)
   components/        reusable UI (Modal, StatusBadge, forms)
   lib/               pure helpers (calendar.js) with *.test.js next to them
+mcp-server/          MCP server for using the app (rollcall_mcp/server.py tools + resources, client.py API client)
 docs/                project documentation in Slovene (see below)
 .claude/             agent settings, hooks and skills
 ```
@@ -102,6 +105,7 @@ Tests
 4. Report which commands you ran and their result.
 
 A PostToolUse hook (`.claude/hooks/lint-changed-file.sh`) runs ESLint / Ruff on every file you edit; read its output and fix the reported problems right away.
+The hook runs with `--fix`, which deletes unused imports: add an import in the same edit as the code that uses it.
 
 ## Do not change without explicit user confirmation
 
@@ -134,3 +138,5 @@ A PostToolUse hook (`.claude/hooks/lint-changed-file.sh`) runs ESLint / Ruff on 
 
 - `github`: issues, pull requests and CI status of `woooooah/rollcall`. Needs `GITHUB_PERSONAL_ACCESS_TOKEN` in the environment.
 - `playwright`: drive the running app in a browser (http://localhost:5173) to check UI changes end to end.
+- `rollcall`: our own server in `mcp-server/`. Lists programmes and lessons and creates lessons in the running app
+  as the agent's coordinator account. Needs `ROLLCALL_EMAIL` / `ROLLCALL_PASSWORD` (see `mcp-server/README.md`).
