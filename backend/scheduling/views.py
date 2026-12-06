@@ -94,6 +94,8 @@ class AssignmentViewSet(
     serializer_class = AssignmentSerializer
 
     def get_permissions(self):
+        if self.action == "stats":
+            return [IsLecturer()]
         if self.action in ("report", "ics"):
             return [IsLecturer(), CanAccessScheduleObject()]
         if self.action in ("confirm", "reject", "replace"):
@@ -120,6 +122,11 @@ class AssignmentViewSet(
             start, end = month_range(params["month"])
             qs = qs.filter(lesson__starts_at__gte=start, lesson__starts_at__lt=end)
         return qs.order_by("lesson__starts_at")
+
+    @action(detail=False, methods=["get"])
+    def stats(self, request):
+        # Always the logged-in lecturer's own numbers; query parameters are ignored on purpose.
+        return Response(services.lecturer_stats(request.user))
 
     @action(detail=True, methods=["post"])
     def replace(self, request, pk=None):

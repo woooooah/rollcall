@@ -3,7 +3,7 @@
 **Uporabniška zgodba:** US-17 (`docs/05-uporabniske-zgodbe.md`)
 **Funkcionalnost:** F13
 **Vloga:** predavatelj
-**Status:** pregledano
+**Status:** implementirano
 
 ## Opis
 

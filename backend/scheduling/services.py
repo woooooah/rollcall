@@ -1,6 +1,7 @@
 # Business rules
 
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 
@@ -79,6 +80,17 @@ def report_attendance(assignment, attendance):
     assignment.reviewed_at = None
     assignment.save()
     return assignment
+
+
+def lecturer_stats(user):
+    Status = LessonAssignment.Status
+    Attendance = LessonAssignment.Attendance
+    return LessonAssignment.objects.filter(user=user).aggregate(
+        assigned=Count("id"),
+        confirmed=Count("id", filter=Q(status=Status.CONFIRMED, attendance=Attendance.PRESENT)),
+        absent=Count("id", filter=Q(status=Status.CONFIRMED, attendance=Attendance.ABSENT)),
+        pending=Count("id", filter=Q(status=Status.REPORTED)),
+    )
 
 
 @transaction.atomic

@@ -2,7 +2,10 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/auth.js";
 
 const LINKS = {
-  LECTURER: [["/calendar", "Calendar"]],
+  LECTURER: [
+    ["/calendar", "Calendar"],
+    ["/profile", "Profile"],
+  ],
   COORDINATOR: [
     ["/programs", "Programs"],
     ["/reports", "Pending reports"],

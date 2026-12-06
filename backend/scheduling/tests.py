@@ -208,3 +208,113 @@ class IcsExportApiTests(SchedulingTestCase):
             with self.subTest(status=status):
                 LessonAssignment.objects.filter(pk=self.own.pk).update(status=status)
                 self.assertEqual(self.client.get(self.url).status_code, 200)
+
+
+class LecturerStatsServiceTests(SchedulingTestCase):
+    def add(self, starts_at, status, attendance=None, user=None):
+        return LessonAssignment.objects.create(
+            lesson=self.lesson("Lekcija", starts_at),
+            user=user or self.lecturer,
+            status=status,
+            attendance=attendance,
+        )
+
+    def test_counts_follow_status_and_attendance_rules(self):
+        Status, Attendance = LessonAssignment.Status, LessonAssignment.Attendance
+        other = User.objects.create_user(email="p2@test.si", password="x", full_name="P2", role=Role.LECTURER)
+        self.add(at(30, 9), Status.ASSIGNED)
+        self.add(at(-1, 9), Status.REPORTED, Attendance.PRESENT)
+        self.add(at(-2, 9), Status.CONFIRMED, Attendance.PRESENT)
+        self.add(at(-3, 9), Status.CONFIRMED, Attendance.ABSENT)
+        self.add(at(-4, 9), Status.REJECTED, Attendance.PRESENT)
+        self.add(at(-5, 9), Status.CONFIRMED, Attendance.PRESENT, user=other)
+
+        stats = services.lecturer_stats(self.lecturer)
+
+        self.assertEqual(stats, {"assigned": 5, "confirmed": 1, "absent": 1, "pending": 1})
+
+    def test_lecturer_without_assignments_gets_zeros(self):
+        stats = services.lecturer_stats(self.lecturer)
+        self.assertEqual(stats, {"assigned": 0, "confirmed": 0, "absent": 0, "pending": 0})
+
+
+class LecturerStatsApiTests(SchedulingTestCase):
+    URL = "/api/assignments/stats/"
+
+    def setUp(self):
+        super().setUp()
+        self.client = APIClient()
+        self.other = User.objects.create_user(email="p2@test.si", password="x", full_name="P2", role=Role.LECTURER)
+
+    def add(self, starts_at, status=LessonAssignment.Status.ASSIGNED, attendance=None, user=None):
+        return LessonAssignment.objects.create(
+            lesson=self.lesson("Lekcija", starts_at), user=user or self.lecturer, status=status, attendance=attendance
+        )
+
+    def stats_as(self, user, params=None):
+        self.client.force_authenticate(user)
+        return self.client.get(self.URL, params)
+
+    def test_lecturer_gets_own_stats(self):
+        self.add(at(1, 9))
+        response = self.stats_as(self.lecturer)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"assigned": 1, "confirmed": 0, "absent": 0, "pending": 0})
+
+    def test_stats_match_calendar_assignments(self):
+        Status, Attendance = LessonAssignment.Status, LessonAssignment.Attendance
+        self.add(at(-70, 9), Status.CONFIRMED, Attendance.PRESENT)
+        self.add(at(-40, 9), Status.CONFIRMED, Attendance.ABSENT)
+        self.add(at(-35, 9), Status.REJECTED, Attendance.ABSENT)
+        self.add(at(-1, 9), Status.REPORTED, Attendance.PRESENT)
+        self.add(at(0, 9), Status.ASSIGNED)
+        self.add(at(45, 9), Status.ASSIGNED)
+        self.add(at(-2, 9), Status.CONFIRMED, Attendance.PRESENT, user=self.other)
+        self.client.force_authenticate(self.lecturer)
+
+        calendar = self.client.get("/api/assignments/").data
+        expected = {
+            "assigned": len(calendar),
+            "confirmed": sum(a["status"] == "CONFIRMED" and a["attendance"] == "PRESENT" for a in calendar),
+            "absent": sum(a["status"] == "CONFIRMED" and a["attendance"] == "ABSENT" for a in calendar),
+            "pending": sum(a["status"] == "REPORTED" for a in calendar),
+        }
+        response = self.client.get(self.URL)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, expected)
+        self.assertEqual(expected, {"assigned": 6, "confirmed": 1, "absent": 1, "pending": 1})
+
+    def test_replaced_assignment_moves_to_new_lecturer(self):
+        assignment = self.add(at(3, 9))
+        services.replace_lecturer(assignment, self.other, "Bolezen")
+        self.assertEqual(self.stats_as(self.lecturer).data["assigned"], 0)
+        self.assertEqual(self.stats_as(self.other).data["assigned"], 1)
+
+    def test_lecturer_sees_only_own_stats(self):
+        self.add(at(-2, 9), LessonAssignment.Status.REPORTED, LessonAssignment.Attendance.PRESENT, user=self.other)
+        response = self.stats_as(self.lecturer)
+        self.assertEqual(response.data, {"assigned": 0, "confirmed": 0, "absent": 0, "pending": 0})
+
+    def test_user_query_parameter_is_ignored(self):
+        self.add(at(1, 9))
+        self.add(at(2, 9), user=self.other)
+        self.add(at(3, 9), user=self.other)
+        response = self.stats_as(self.lecturer, {"user": self.other.id})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["assigned"], 1)
+
+    def test_unauthenticated_user_gets_401(self):
+        self.assertEqual(self.client.get(self.URL).status_code, 401)
+
+    def test_coordinator_gets_403(self):
+        self.assertEqual(self.stats_as(self.coordinator).status_code, 403)
+
+    def test_admin_gets_403(self):
+        admin = User.objects.create_user(email="admin@test.si", password="x", full_name="Admin", role=Role.ADMIN)
+        self.assertEqual(self.stats_as(admin).status_code, 403)
+
+    def test_lecturer_without_assignments_gets_zeros(self):
+        response = self.stats_as(self.lecturer)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"assigned": 0, "confirmed": 0, "absent": 0, "pending": 0})

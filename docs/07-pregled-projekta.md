@@ -15,12 +15,13 @@ Projekt je spletna aplikacija RollCall (React + Vite, Django REST Framework, Pos
 Po MVP je bila implementirana se:
 
 - **F11 – Izvoz lekcije v .ics (US-15):** predavatelj v podrobnostih lastne lekcije v koledarju z gumbom "Export to .ics" prenese datoteko z enim dogodkom (naslov, zacetek, konec, opis in ime programa; casi v UTC). Endpoint `GET /api/assignments/<id>/ics/` je dovoljen samo dodeljenemu predavatelju, v vseh stanjih dodelitve. Specifikacija, nacrt in naloge: `docs/specs/001-ics-export/`.
+- **F13 – Profil in osebna statistika (US-17):** predavatelj prek povezave "Profile" (poleg "Calendar") odpre stran s polnim imenom, e-posto in vlogo ter stirimi stevilkami: vse dodelitve, potrjene s prisotnostjo PRESENT, potrjene z ABSENT in cakajoce (REPORTED), za vse dodelitve skupaj. Endpoint `GET /api/assignments/stats/` vrne statistiko samo prijavljenemu predavatelju (koordinator in administrator dobita 403, na strani pa "Access denied"). Specifikacija, nacrt in naloge: `docs/specs/002-lecturer-profile/`.
 
-Niso implementirane funkcionalnosti, ki niso del MVP: F2 (upravljanje uporabnikov v aplikaciji, zdaj samo prek Django admina), F9 (zaklep meseca), F10 (statistika), F12 (prazniki) in F13 (profil).
+Niso implementirane funkcionalnosti, ki niso del MVP: F2 (upravljanje uporabnikov v aplikaciji, zdaj samo prek Django admina), F9 (zaklep meseca), F10 (statistika) in F12 (prazniki).
 
 ## Ali funkcionalnosti zadoscajo uporabniskim zgodbam
 
-Pregledali smo 5 uporabniskih zgodb iz dokumenta `05-uporabniske-zgodbe.md`.
+Pregledali smo 7 uporabniskih zgodb iz dokumenta `05-uporabniske-zgodbe.md`.
 
 | Zgodba | Ocena | Komentar |
 | --- | --- | --- |
@@ -30,6 +31,7 @@ Pregledali smo 5 uporabniskih zgodb iz dokumenta `05-uporabniske-zgodbe.md`.
 | US-09 – Prijava prisotnosti | Vecinoma | Prijava je mogoca samo za danasnje ali pretekle lekcije in samo za dodeljenega predavatelja. Stanje REPORTED se ne da vec spremeniti, zavrnjeno prijavo pa lahko predavatelj popravi. Manjka pravilo o zaklenjenem mesecu. |
 | US-10 – Potrditev prijave | Vecinoma | Koordinator vidi samo prijave svojih programov, potrditev nastavi stanje CONFIRMED in shrani, kdo in kdaj je potrdil. Potrjene prijave se ne da spremeniti. Manjka pravilo o zaklenjenem mesecu. |
 | US-15 – Izvoz lekcije v .ics | Vecinoma | Gumb v podrobnostih lekcije, vsebina dogodka, casi ob prehodu na poletni/zimski cas, dovoljenja in ime datoteke so pokriti z avtomatskimi testi. Gumb in prenos sta preverjena v brskalniku (Playwright). Rocni uvoz v Google Koledar in Outlook ni bil preizkusen (opusceno). |
+| US-17 – Profil in osebna statistika | Da | Pravila stetja, ujemanje s seznamom dodelitev v koledarju (vsi meseci), zamenjava predavatelja, samo lastna statistika in dovoljenja (401/403) so pokriti z avtomatskimi testi. Povezava, prikaz profila, stevilke in "Access denied" za koordinatorja so preverjeni v brskalniku (Playwright). |
 
 **Zakljucek:** MVP funkcionalnosti v glavnem zadoscajo uporabniskim zgodbam. Vecina manjkajocih meril je povezana z zaklepom meseca (F9), ki ni del MVP. Edina vecja razlika pri MVP zgodbah je zacetna stran administratorja.
 

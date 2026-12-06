@@ -6,6 +6,7 @@ import AdminPage from "./pages/AdminPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import PendingReportsPage from "./pages/PendingReportsPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 import ProgramDetailPage from "./pages/ProgramDetailPage.jsx";
 import ProgramsPage from "./pages/ProgramsPage.jsx";
 
@@ -30,6 +31,7 @@ export default function App() {
       >
         <Route path="/admin" element={only(["ADMIN"], <AdminPage />)} />
         <Route path="/calendar" element={only(["LECTURER"], <CalendarPage />)} />
+        <Route path="/profile" element={only(["LECTURER"], <ProfilePage />)} />
         <Route path="/programs" element={only(["COORDINATOR"], <ProgramsPage />)} />
         <Route path="/programs/:id" element={only(["COORDINATOR"], <ProgramDetailPage />)} />
         <Route path="/reports" element={only(["COORDINATOR"], <PendingReportsPage />)} />
