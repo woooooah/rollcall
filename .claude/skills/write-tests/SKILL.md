@@ -12,6 +12,7 @@ Tests must prove behaviour from the acceptance criteria, not implementation deta
 Location: `backend/<app>/tests.py`. Runner: Django test runner on PostgreSQL (start it with `docker compose up -d db`).
 
 Reuse the fixtures in `backend/scheduling/tests.py`:
+
 - `SchedulingTestCase` creates `self.coordinator`, `self.lecturer`, `self.program`,
   helpers `self.lesson(title, starts_at, minutes=60)` and `self.assignment(starts_at)`.
 - `at(day_offset, hour)` returns a local datetime relative to today – use it instead of fixed dates so tests do not age.
@@ -36,6 +37,7 @@ class ExportApiTests(SchedulingTestCase):
 ```
 
 Rules:
+
 - Class names `<Feature>Tests` (service rules) or `<Feature>ApiTests` (HTTP); method names `test_<who>_<can/cannot>_<what>`.
 - Service-level tests call `services.<fn>` directly and assert `ValidationError` / `services.Conflict` with `assertRaises`.
 - API tests use `APIClient` + `force_authenticate(user)`; assert status code first, then the important body fields.
@@ -44,6 +46,7 @@ Rules:
 - Create users with `User.objects.create_user(email=..., password="x", full_name=..., role=Role.<ROLE>)`.
 - Test data can use Slovene names (existing style); assertions on API messages use the English text.
 - No network, no sleeping, no dependence on the current month boundary (use `at()`).
+- Do not create modules only to have something to test. If a change has no frontend logic, verify the UI with Playwright MCP instead.
 
 Run:
 
